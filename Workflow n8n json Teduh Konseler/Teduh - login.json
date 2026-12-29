@@ -1,0 +1,264 @@
+{
+  "name": "Teduh - login",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "teduh/login",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "579c3814-c082-4f95-8ccf-088a2a04b234",
+      "name": "Webhook",
+      "webhookId": "2fdf999a-4950-4d3c-96b7-0bead1ae8f7b"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"error\":\"kredensial_salah\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1008,
+        80
+      ],
+      "id": "a360a698-2d8c-4cbe-90e2-fd061cb7ae8c",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "value": "={{ $('Siapkan').first().json.email + ':' + $('Siapkan').first().json.password }}",
+        "dataPropertyName": "hash"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        640,
+        0
+      ],
+      "id": "921c29e9-039e-4232-bc24-65d8fac87084",
+      "name": "Hash sandi",
+      "credentials": {
+        "crypto": {
+          "id": "XoeU0YmK144KoJlx",
+          "name": "Pepper"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "useJson": true,
+        "claimsJson": "={\n  \"sub\": \"{{ $('Cari user').first().json.id }}\",\n  \"exp\": {{ Math.floor(Date.now()/1000) + 604800 }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        -80
+      ],
+      "id": "792ec2a0-26c9-4846-9a13-d4dc6fbe6303",
+      "name": "Buat token",
+      "credentials": {
+        "jwtAuth": {
+          "id": "x85EY5HhnZQoYgbQ",
+          "name": "Teduh JWT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, token: $json.token, user: {\n  id: String($('Cari user').first().json.id),\n  nama: $('Cari user').first().json.nama,\n  email: $('Cari user').first().json.email } } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1168,
+        -80
+      ],
+      "id": "d895bd73-423f-4ff7-8a34-379d95ffc09d",
+      "name": "Sukses"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $json.body || {};\nreturn [{ json: {\n  email: String(b.email || '').trim().toLowerCase(),\n  password: String(b.password || '') } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "63185f6f-6b18-400c-aa75-2494d173cdfa",
+      "name": "Siapkan"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "505e89c4-94ce-48e3-ae5d-228ed6557a9b",
+              "leftValue": "={{ $json.hash === $('Cari user').first().json.password_hash }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        832,
+        0
+      ],
+      "id": "d4d11ad3-18aa-4527-ad56-695a2289b93e",
+      "name": "Sandi cocok?"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "R0x8FsS6ku9LtCHW",
+          "mode": "list",
+          "cachedResultName": "users",
+          "cachedResultUrl": "/projects/jMeazY5zhFSlzqIQ/datatables/R0x8FsS6ku9LtCHW"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.email }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        432,
+        0
+      ],
+      "id": "d7c2399d-fa6e-4bef-9069-ae85d89f9064",
+      "name": "Cari user",
+      "alwaysOutputData": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Siapkan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash sandi": {
+      "main": [
+        [
+          {
+            "node": "Sandi cocok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buat token": {
+      "main": [
+        [
+          {
+            "node": "Sukses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Siapkan": {
+      "main": [
+        [
+          {
+            "node": "Cari user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sandi cocok?": {
+      "main": [
+        [
+          {
+            "node": "Buat token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cari user": {
+      "main": [
+        [
+          {
+            "node": "Hash sandi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "bc193c0a-4679-425a-bee6-e21a1da1b377",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "eb9c902734c8d98f99b3662ad8a3933d3b106082161d8e39eae1a073b5976040"
+  },
+  "nodeGroups": [],
+  "id": "fxcQeqbU6jUy2hnV",
+  "tags": []
+}

@@ -1,0 +1,260 @@
+{
+  "name": "Teduh - Chat AI",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "teduh/chat",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c6283d6a-0e65-4d68-a4b6-06f1ec3c3f79",
+      "name": "Webhook",
+      "webhookId": "924a1230-e79e-410d-ad17-02284fa0eaae"
+    },
+    {
+      "parameters": {
+        "operation": "verify",
+        "token": "={{ ($json.headers.authorization || '').replace('Bearer ', '') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "fd5e0234-50b2-4801-920d-89e4bc650aaf",
+      "name": "Cek token",
+      "credentials": {
+        "jwtAuth": {
+          "id": "x85EY5HhnZQoYgbQ",
+          "name": "Teduh JWT"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $json.payload || $json;\nconst sub = String(p.sub || '');\nconst b = $('Webhook').first().json.body || {};\nconst message = String(b.message || '').trim().slice(0, 1000);\nif (!sub) throw new Error('sub kosong: cek output node Cek token');\nreturn [{ json: { sub, message, sessionId: sub } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "c159a8f8-32b3-4cea-8585-a4041a71028a",
+      "name": "Siapkan pesan"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "You are a helpful assistantKamu adalah asisten AI Teduh Konseling, teman bicara yang hangat dan empatik. Jawab dalam bahasa Indonesia, singkat dan tenang. Dengarkan dulu, refleksikan perasaan, ajukan satu pertanyaan terbuka. Kamu bukan psikolog atau dokter: jangan mendiagnosis dan jangan meresepkan obat. Jika pengguna menyebut ingin bunuh diri, menyakiti diri, atau dalam bahaya, tanggapi dengan tenang, minta ia menghubungi 112, datang ke IGD terdekat, dan menghubungi orang terdekat sekarang. Sarankan konseling dengan konselor manusia lewat menu Jadwal bila relevan."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        704,
+        -112
+      ],
+      "id": "95c81cd3-e253-4b75-bc23-0a793ac67461",
+      "name": "AI Agent",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        64
+      ],
+      "id": "fe1844b2-62b7-4897-8d98-2dabc026f71f",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "rXodzpxe6tC1CBHn",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        800,
+        80
+      ],
+      "id": "9ff39abf-3c51-4c13-b713-00791f0f3b71",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, reply: $json.output } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1024,
+        -160
+      ],
+      "id": "911f0ab5-6aba-44ba-80e7-60c3b1c4de44",
+      "name": "Sukses"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"error\":\"agent_gagal\"}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "f6b1bb1e-75ad-4e39-94ee-5352fa011e9e",
+      "name": "Gagal"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"error\":\"tidak_login\"}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        432,
+        80
+      ],
+      "id": "afa871d4-d996-48c7-ac8d-30e4aae0c816",
+      "name": "Tidak login"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Cek token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cek token": {
+      "main": [
+        [
+          {
+            "node": "Siapkan pesan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tidak login",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Siapkan pesan": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ],
+      "main": [
+        []
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Sukses",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gagal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "373b2fe4-fb70-4009-ae88-b6eb1c4ef4a8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "eb9c902734c8d98f99b3662ad8a3933d3b106082161d8e39eae1a073b5976040"
+  },
+  "nodeGroups": [],
+  "id": "7jIJGOlJefNSOPid",
+  "tags": []
+}

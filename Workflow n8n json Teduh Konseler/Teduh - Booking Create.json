@@ -1,0 +1,497 @@
+{
+  "name": "Teduh - Booking Create",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "verify",
+        "token": "={{ ($json.headers.authorization || '').replace('Bearer ', '') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "9d92c699-f95d-4394-a8ad-77810d89c844",
+      "name": "JWT",
+      "credentials": {
+        "jwtAuth": {
+          "id": "x85EY5HhnZQoYgbQ",
+          "name": "Teduh JWT"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "teduh/booking-create",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "551770eb-f987-4688-8471-1fa25870422a",
+      "name": "Webhook",
+      "webhookId": "2f9ae658-e073-426f-ab04-bc9d3c24494d"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"error\":\"tidak_login\"}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        96
+      ],
+      "id": "eb0f3dc0-cdcc-4a84-ade5-119b8d888ed3",
+      "name": "Tidak login"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"error\":\"validasi\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        864,
+        0
+      ],
+      "id": "a71c0c3c-7fd1-4965-9918-682d61f0f09c",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ee8b40ab-7fb2-45c2-a93d-ded0d00058c5",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "b18d71dc-584c-49d5-881f-e724aa1fedf7",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "29q1y3puhW7zwRXF",
+          "mode": "list",
+          "cachedResultName": "booking",
+          "cachedResultUrl": "/projects/jMeazY5zhFSlzqIQ/datatables/29q1y3puhW7zwRXF"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "Tanggal",
+              "keyValue": "={{ $('Validasi').first().json.tanggal }}"
+            },
+            {
+              "keyName": "konselor",
+              "keyValue": "={{ $('Validasi').first().json.konselor }}"
+            },
+            {
+              "keyName": "Jam",
+              "keyValue": "={{ $('Validasi').first().json.jam }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        -192
+      ],
+      "id": "8a7a6916-8bb4-4612-bff4-6d2488120190",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $json.payload || $json;\nconst sub = String(p.sub || '');\nconst b = $('Webhook').first().json.body || {};\nconst today = new Date(Date.now() + 7*3600*1000).toISOString().slice(0,10);\nconst d = {\n  userId: sub,\n  jenis: String(b.jenis || ''),\n  konselor: String(b.konselor || '').slice(0, 80),\n  cabang: String(b.cabang || '').slice(0, 100),\n  tanggal: String(b.tanggal || ''),\n  jam: String(b.jam || ''),\n  catatan: String(b.catatan || '').slice(0, 300)\n};\nconst valid = !!sub && ['online','offline'].includes(d.jenis)\n  && d.konselor.length > 0\n  && /^\\d{4}-\\d{2}-\\d{2}$/.test(d.tanggal) && d.tanggal >= today\n  && /^\\d{2}:\\d{2}$/.test(d.jam);\nreturn [{ json: { valid, ...d } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "23ca41fd-6405-492d-b91d-13c73c48d7a1",
+      "name": "Validasi"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id && r.status !== 'batal');\nreturn [{ json: { kosong: rows.length === 0 } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        -192
+      ],
+      "id": "a5b8c957-ae39-4584-abf5-691052c584b0",
+      "name": "Susun cek"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "50741b27-8092-4106-b196-bdc49f31685f",
+              "leftValue": "={{ $json.kosong }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1328,
+        -192
+      ],
+      "id": "ecb9bfd5-8d28-4637-8cd6-dbff6678aa24",
+      "name": "Slot Kosonng?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"error\":\"slot_penuh\"}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1552,
+        -96
+      ],
+      "id": "93608b70-73d1-47f5-b1f2-418a454c0e22",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "29q1y3puhW7zwRXF",
+          "mode": "list",
+          "cachedResultName": "booking",
+          "cachedResultUrl": "/projects/jMeazY5zhFSlzqIQ/datatables/29q1y3puhW7zwRXF"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "userId": "={{ $('Validasi').first().json.userId }}",
+            "Jenis": "={{ $('Validasi').first().json.jenis }}",
+            "konselor": "={{ $('Validasi').first().json.konselor }}",
+            "cabang": "={{ $('Validasi').first().json.cabang }}",
+            "Tanggal": "={{ $('Validasi').first().json.tanggal }}",
+            "Jam": "={{ $('Validasi').first().json.jam }}",
+            "catatan": "={{ $('Validasi').first().json.catatan }}",
+            "status": "menunggu"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "userId",
+              "displayName": "userId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Jenis",
+              "displayName": "Jenis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "konselor",
+              "displayName": "konselor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "cabang",
+              "displayName": "cabang",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Tanggal",
+              "displayName": "Tanggal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Jam",
+              "displayName": "Jam",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "catatan",
+              "displayName": "catatan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1552,
+        -224
+      ],
+      "id": "f0a54732-08b9-4f98-bcdb-c24f9cc8574b",
+      "name": "Simpan"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, booking: $json } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1776,
+        -224
+      ],
+      "id": "387779fa-4c8a-4839-a1be-1e2d84d6d8ac",
+      "name": "Sukses"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "JWT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JWT": {
+      "main": [
+        [
+          {
+            "node": "Validasi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tidak login",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validasi": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Susun cek",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Susun cek": {
+      "main": [
+        [
+          {
+            "node": "Slot Kosonng?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot Kosonng?": {
+      "main": [
+        [
+          {
+            "node": "Simpan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simpan": {
+      "main": [
+        [
+          {
+            "node": "Sukses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "da199466-dbc5-4c15-8c42-494c2d4a8cef",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "eb9c902734c8d98f99b3662ad8a3933d3b106082161d8e39eae1a073b5976040"
+  },
+  "nodeGroups": [],
+  "id": "DrBzueX0bAIqClc8",
+  "tags": []
+}

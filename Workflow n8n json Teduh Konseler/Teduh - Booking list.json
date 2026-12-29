@@ -1,0 +1,186 @@
+{
+  "name": "Teduh - Booking list",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "verify",
+        "token": "={{ ($json.headers.authorization || '').replace('Bearer ', '') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "82628fad-c564-4685-a137-39066f9d897b",
+      "name": "JWT",
+      "credentials": {
+        "jwtAuth": {
+          "id": "x85EY5HhnZQoYgbQ",
+          "name": "Teduh JWT"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "teduh/booking-list",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "af7da79d-f2a6-4361-b7ab-a9c302be10ae",
+      "name": "Webhook",
+      "webhookId": "83d10a70-5247-45f6-a056-5ef841129b9d"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"error\":\"tidak_login\"}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        96
+      ],
+      "id": "1de8ad47-ffe8-4770-9c90-b0b3d5e14d96",
+      "name": "Tidak login"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id).map(r => ({\n  id: String(r.id), jenis: r.Jenis, konselor: r.konselor, cabang: r.cabang,\n  tanggal: r.Tanggal, jam: r.Jam, catatan: r.catatan, status: r.status, link: r.link || '' }));\nrows.sort((a, b) => `${a.tanggal}${a.jam}`.localeCompare(`${b.tanggal}${b.jam}`));\nreturn [{ json: { ok: true, bookings: rows } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "62ef45d0-a1bb-4e09-b72b-b81af3a1094f",
+      "name": "Susun"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "84427563-c83f-4f56-8e22-747ae6989183",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "29q1y3puhW7zwRXF",
+          "mode": "list",
+          "cachedResultName": "booking",
+          "cachedResultUrl": "/projects/jMeazY5zhFSlzqIQ/datatables/29q1y3puhW7zwRXF"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "userId",
+              "keyValue": "={{ $json.payload.sub }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "212b6796-7025-4500-b2fc-2eebdfacdb62",
+      "name": "Cari jadwal saya",
+      "alwaysOutputData": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "JWT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JWT": {
+      "main": [
+        [
+          {
+            "node": "Cari jadwal saya",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tidak login",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Susun": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cari jadwal saya": {
+      "main": [
+        [
+          {
+            "node": "Susun",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5dc1cd50-47e1-464f-8ccd-95e050efe36f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "eb9c902734c8d98f99b3662ad8a3933d3b106082161d8e39eae1a073b5976040"
+  },
+  "nodeGroups": [],
+  "id": "2DvceOtd0BI3QwLa",
+  "tags": []
+}
