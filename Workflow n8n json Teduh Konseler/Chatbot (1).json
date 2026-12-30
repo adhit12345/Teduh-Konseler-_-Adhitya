@@ -1,0 +1,281 @@
+{
+  "name": "Chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "teduh/chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -432,
+        64
+      ],
+      "id": "336377a8-cfcd-43e5-8a1f-d2cd37a7ed3b",
+      "name": "Webhook",
+      "webhookId": "9b12eb14-9e66-48c1-bf4f-4337ca078b63"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "S4BtPXdTRD3nP5H1",
+          "mode": "list",
+          "cachedResultName": "users",
+          "cachedResultUrl": "/projects/5itR0sFm1NriC1KP/datatables/S4BtPXdTRD3nP5H1"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "token",
+              "keyValue": "={{ ($json.headers.authorization || '').replace('Bearer ', '') || 'kosong' }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -208,
+        64
+      ],
+      "id": "ba33b77e-ccd9-43eb-b4ce-fab52df06551",
+      "name": "Cek Token",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "7a6e5396-e438-44c3-8cd9-322152c2991f",
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        16,
+        64
+      ],
+      "id": "0c38cfd8-e6da-40fe-96d0-8052324c57e7",
+      "name": "Token sah"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"ok\": false, \"error\": \"tidak_login\" }",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        224,
+        208
+      ],
+      "id": "ce55823c-0ae8-4b1f-97dc-f11dec0084c1",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ String($('Webhook').first().json.body.message || '').slice(0, 1000) }}",
+        "options": {
+          "systemMessage": "Kamu asisten AI dari Ruang Teduh. Kamu bukan psikolog atau konselor manusia; katakan itu dengan jujur jika ditanya.\nJawab dalam bahasa Indonesia yang hangat, singkat, dan tidak menghakimi. Dengarkan dulu, lalu ajukan paling banyak satu pertanyaan.\nJangan memberi diagnosis atau saran obat. Untuk masalah yang berat atau berlarut, sarankan menjadwalkan sesi dengan konselor.\nJika pengguna menyebut ingin menyakiti diri, bunuh diri, atau sedang dalam bahaya, minta dengan lembut agar segera menghubungi 112, pergi ke IGD terdekat, dan meminta orang tepercaya menemani."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        272,
+        -96
+      ],
+      "id": "099de5ed-4d3b-484f-b8dc-4fc71e6ac416",
+      "name": "AI Agent",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"ok\": false, \"error\": \"agent_gagal\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        608,
+        -32
+      ],
+      "id": "1c325b12-9c6a-4b8d-b4db-a2a4940c49d0",
+      "name": "Balas Error Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        48
+      ],
+      "id": "26421f53-048b-43cd-902b-de8e50374cd6",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "FEmYnbLxFY87GZwj",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Cek Token').first().json.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        368,
+        96
+      ],
+      "id": "f40ef7f8-a1c9-47b9-bf61-f9e2c7b14ed2",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, reply: $json.output }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        608,
+        -176
+      ],
+      "id": "f707f29f-899e-47c4-ad1a-736b5a764a98",
+      "name": "Balasan Sukses"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Cek Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cek Token": {
+      "main": [
+        [
+          {
+            "node": "Token sah",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token sah": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Balasan Sukses",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Balas Error Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "239bda00-5e80-47cf-aced-b103e00bd544",
+  "meta": {
+    "instanceId": "00aad28b8f98971a394a3029b65d95e6d6de7901848fd2e7e59b04238017f5b9"
+  },
+  "nodeGroups": [],
+  "id": "f96WxqP37MCsHLLM",
+  "tags": []
+}
