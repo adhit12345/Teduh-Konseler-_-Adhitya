@@ -1,0 +1,323 @@
+{
+  "name": "Login",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "teduh/login",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -288,
+        -32
+      ],
+      "id": "bd485845-90ef-4e68-84d6-50496cec49e6",
+      "name": "Webhook",
+      "webhookId": "28ea1e91-3047-4451-9c2c-20ccda1cd394"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "value": "={{ String($json.body.email || '').trim().toLowerCase() + ':' + String($json.body.password || '') }}",
+        "dataPropertyName": "password_hash"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        -32
+      ],
+      "id": "83bf66fb-46cc-435a-824d-bd772803c0a3",
+      "name": "Hash",
+      "credentials": {
+        "crypto": {
+          "id": "nkoa7uc2rlTS6E2K",
+          "name": "Crypto account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "S4BtPXdTRD3nP5H1",
+          "mode": "list",
+          "cachedResultName": "users",
+          "cachedResultUrl": "/projects/5itR0sFm1NriC1KP/datatables/S4BtPXdTRD3nP5H1"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{ String($json.body.email || '').trim().toLowerCase() }}"
+            },
+            {
+              "keyName": "password_hash",
+              "keyValue": "={{ $json.password_hash }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        32,
+        -32
+      ],
+      "id": "29849215-f37b-48b6-8017-95a7f7ddbb8f",
+      "name": "Cari User",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a2f3a1e7-2534-429b-a329-216bfe72d114",
+              "leftValue": "={{ !! $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        256,
+        -32
+      ],
+      "id": "22daca2b-2e45-4592-965b-73775d03843f",
+      "name": "Ketemu"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"ok\": false, \"error\": \"kredensial_salah\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        64
+      ],
+      "id": "7f32eced-0f90-4f6e-b638-c2c494c583b8",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "token"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -128
+      ],
+      "id": "e012a5cb-1c16-432b-b62f-5aa1a2ae4c15",
+      "name": "Buat Token"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "S4BtPXdTRD3nP5H1",
+          "mode": "list",
+          "cachedResultName": "users",
+          "cachedResultUrl": "/projects/5itR0sFm1NriC1KP/datatables/S4BtPXdTRD3nP5H1"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "token": "={{ $json.token }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "nama",
+              "displayName": "nama",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "password_hash",
+              "displayName": "password_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        704,
+        -128
+      ],
+      "id": "8ea19d53-bb70-4029-ac35-e098774edecb",
+      "name": "Simpan Token"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, token: $json.token, user: { id: String($json.id), nama: $json.nama, email: $json.email } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        928,
+        -128
+      ],
+      "id": "9f87389f-fdb2-4b6f-9003-20fef3bf8cc2",
+      "name": "Balas Sukses"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Hash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash": {
+      "main": [
+        [
+          {
+            "node": "Cari User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cari User": {
+      "main": [
+        [
+          {
+            "node": "Ketemu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ketemu": {
+      "main": [
+        [
+          {
+            "node": "Buat Token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buat Token": {
+      "main": [
+        [
+          {
+            "node": "Simpan Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simpan Token": {
+      "main": [
+        [
+          {
+            "node": "Balas Sukses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "3b8eae6b-0ceb-41a1-b322-ddc051923aee",
+  "meta": {
+    "instanceId": "00aad28b8f98971a394a3029b65d95e6d6de7901848fd2e7e59b04238017f5b9"
+  },
+  "nodeGroups": [],
+  "id": "YaCDWrOKkjnO0AEz",
+  "tags": []
+}
