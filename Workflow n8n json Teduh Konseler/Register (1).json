@@ -1,0 +1,382 @@
+{
+  "name": "Register",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "teduh/register",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -96,
+        -16
+      ],
+      "id": "b27dafd6-47db-4696-ba4c-7c810de4d63f",
+      "name": "Webhook",
+      "webhookId": "0fec658c-fff0-41f7-af08-9706275f4df8"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1430b2f1-9af2-438d-b98e-5dc0a4ce69b2",
+              "leftValue": "={{ String($json.body.nama || '').trim().length >= 2 && /^\\S+@\\S+\\.\\S+$/.test($json.body.email || '') && String($json.body.password || '').length >= 8 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        80,
+        -16
+      ],
+      "id": "4626030c-137c-4c62-84e4-b4423a8672fa",
+      "name": "Validasi"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"ok\": false, \"error\": \"validasi\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        304,
+        64
+      ],
+      "id": "8ed53c03-ef67-4c97-8199-884884dd1512",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1a3ae920-9688-4cc1-a6c0-a516fb2464af",
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        464,
+        -128
+      ],
+      "id": "dc3cb790-16cf-4ced-bd66-80482909bede",
+      "name": "Sudah Ada"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"ok\": false, \"error\": \"email_terdaftar\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        640,
+        -192
+      ],
+      "id": "e60523e3-dc55-4262-a0f3-e64b13d4de78",
+      "name": "email terdaftar"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "value": "={{ $('Webhook').first().json.body.email.trim().toLowerCase() + ':' + $('Webhook').first().json.body.password }}",
+        "dataPropertyName": "=password_hash"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        640,
+        -48
+      ],
+      "id": "51f2b34a-dfea-4cf6-8a0d-cda2ae9d9c25",
+      "name": "Hash",
+      "alwaysOutputData": false,
+      "credentials": {
+        "crypto": {
+          "id": "nkoa7uc2rlTS6E2K",
+          "name": "Crypto account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "token"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        800,
+        -48
+      ],
+      "id": "c5183424-1dc3-4c18-82b7-69b70f8121a2",
+      "name": "Buat Token"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "S4BtPXdTRD3nP5H1",
+          "mode": "list",
+          "cachedResultName": "users",
+          "cachedResultUrl": "/projects/5itR0sFm1NriC1KP/datatables/S4BtPXdTRD3nP5H1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nama": "={{ $('Webhook').first().json.body.nama.trim() }}",
+            "email": "={{ $('Webhook').first().json.body.email.trim().toLowerCase() }}",
+            "password_hash": "={{ $json.password_hash }}",
+            "token": "={{ $json.token }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "nama",
+              "displayName": "nama",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "password_hash",
+              "displayName": "password_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        -48
+      ],
+      "id": "686aaa87-b010-4d1f-a1fe-f073ec0ba38b",
+      "name": "Simpan User"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, token: $('Buat Token').item.json.token, user: { id: String($json.id), nama: $('Webhook').item.json.body?.nama ?? $('Webhook').item.json.nama, email: $('Webhook').item.json.body?.email ?? $('Webhook').item.json.email } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1104,
+        -48
+      ],
+      "id": "df9f5892-dd4c-45c4-8d81-44f9e31f2a47",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "S4BtPXdTRD3nP5H1",
+          "mode": "list",
+          "cachedResultName": "users",
+          "cachedResultUrl": "/projects/5itR0sFm1NriC1KP/datatables/S4BtPXdTRD3nP5H1"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{ $('Webhook').first().json.body.email.trim().toLowerCase() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        304,
+        -112
+      ],
+      "id": "d020498b-ee53-4631-9c46-1783273231f0",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validasi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validasi": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sudah Ada": {
+      "main": [
+        [
+          {
+            "node": "email terdaftar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash": {
+      "main": [
+        [
+          {
+            "node": "Buat Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buat Token": {
+      "main": [
+        [
+          {
+            "node": "Simpan User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simpan User": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Sudah Ada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "76b0f4af-fbad-4347-b549-751970ec17f8",
+  "meta": {
+    "instanceId": "00aad28b8f98971a394a3029b65d95e6d6de7901848fd2e7e59b04238017f5b9"
+  },
+  "nodeGroups": [],
+  "id": "QiLlWZtzPsMlVKzu",
+  "tags": []
+}
